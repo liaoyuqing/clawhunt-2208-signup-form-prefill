@@ -1,6 +1,8 @@
 """AC2：不可报名返回 409 + code；未认证访问闭门会返回 403 + code=NEED_AUTH。"""
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from tests.contact_guard import assert_no_contact
@@ -81,3 +83,25 @@ def test_need_auth_precedes_already_signed(client) -> None:
     response = client.get("/api/mini/events/event-closed-002/signup-form")
     assert response.status_code == 403
     assert response.json()["code"] == "NEED_AUTH"
+
+
+@pytest.mark.parametrize(
+    ("event_id", "headers", "expected_status", "expected_code"),
+    [
+        ("event-closed-001", {}, 403, "NEED_AUTH"),
+        ("event-does-not-exist", {}, 404, "NOT_FOUND"),
+        ("event-closed-002", {"X-Member-Id": "member-0003"}, 409, "ALREADY_SIGNED"),
+    ],
+)
+def test_error_body_contains_only_code_and_message(
+    client, event_id, headers, expected_status, expected_code
+) -> None:
+    """403 / 404 / 409 错误体键集恰为 {code, message}，不回显请求里的 event_id。"""
+    response = client.get(f"/api/mini/events/{event_id}/signup-form", headers=headers)
+    assert response.status_code == expected_status
+    payload = response.json()
+    assert sorted(payload.keys()) == ["code", "message"]
+    assert payload["code"] == expected_code
+    serialized = json.dumps(payload, ensure_ascii=False)
+    assert event_id not in serialized
+    assert event_id not in response.text

@@ -60,6 +60,9 @@ def find_contact_violations(payload: object, path: str = "$") -> list[str]:
     if isinstance(payload, str):
         if UUID_PATTERN.fullmatch(payload.strip()):
             return violations
+        # 从严口径：号码只要落在纯数字串里就判违规。138123456789（12 位）含合法 11 位子串，
+        # 按「响应不得含 11 位手机号格式字符串」一律拦下——宁误拦不漏放，因为漏放会真泄漏。
+        # 掩码形态（138****12345）与含字母标识符（订单号、32 位十六进制 id）仍放行。
         if any(not _token_has_letter(payload, m.start(), m.end()) for m in PHONE_PATTERN.finditer(payload)):
             violations.append(f"{path}: 11-digit phone number")
         elif _bounded(MASKED_PHONE_PATTERN, payload):

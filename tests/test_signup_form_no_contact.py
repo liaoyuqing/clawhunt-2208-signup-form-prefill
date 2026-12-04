@@ -249,3 +249,10 @@ def test_masked_phone_truncated_below_seven_digits_is_not_flagged(client, auth_h
     assert response.status_code == 200
     assert "CONTACT_LEAK" not in response.text
     assert_no_contact(response.json())
+
+
+def test_ten_digit_run_not_flagged() -> None:
+    """纯数字 10 位（1381234567）不是 11 位号码，必须放行。"""
+    assert find_contact_violations({"id": "1381234567"}) == []
+    assert find_contact_violations({"notice": "订单尾号 1381234567"}) == []
+    assert_no_contact({"id": "1381234567"})
