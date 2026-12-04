@@ -1,0 +1,28 @@
+AC | 状态项 | 期望值 | 实测值 | 证据文件
+AC1 | 档案缺 real_name 时 prefill.real_name | value="" 且 editable=true | value="" 且 editable=true（其余三项保留档案值、editable=false） | docs/checks/unit.log；tests/test_signup_form_prefill.py::test_missing_field_is_empty_string_and_editable[real_name]
+AC1 | 档案缺 company_name 时 prefill.company_name | value="" 且 editable=true | value="" 且 editable=true | docs/checks/unit.log；tests/test_signup_form_prefill.py::test_missing_field_is_empty_string_and_editable[company_name]
+AC1 | 档案缺 job_title 时 prefill.job_title | value="" 且 editable=true | value="" 且 editable=true | docs/checks/unit.log；tests/test_signup_form_prefill.py::test_missing_field_is_empty_string_and_editable[job_title]
+AC1 | 档案缺 industry 时 prefill.industry | value="" 且 editable=true | value="" 且 editable=true | docs/checks/unit.log；tests/test_signup_form_prefill.py::test_missing_field_is_empty_string_and_editable[industry]
+AC1 | 整份档案缺失时四个预填字段 | 四个字段全为 value="" 且 editable=true | 四个字段全为 value="" 且 editable=true | docs/checks/unit.log；tests/test_signup_form_prefill.py::test_all_fields_missing_yields_four_empty_editable_fields
+AC1 | 档案字段为 None 或空串 | value="" 且 editable=true | value="" 且 editable=true（两种形态各一例） | docs/checks/unit.log；tests/test_signup_form_prefill.py::test_blank_or_none_value_is_empty_string_and_editable
+AC1 | 档案字段齐全时四个预填字段 | 有值且 editable=false | 有值且 editable=false | docs/checks/unit.log；tests/test_signup_form_prefill.py::test_complete_profile_is_filled_and_readonly
+AC2 | 已报名用户请求 | HTTP 409 且 body.code=ALREADY_SIGNED | HTTP 409 且 body.code=ALREADY_SIGNED | docs/checks/unit.log；tests/test_signup_form_block.py::test_already_signed_returns_409_already_signed
+AC2 | 未认证用户访问闭门会 | HTTP 403 且 body.code=NEED_AUTH | HTTP 403 且 body.code=NEED_AUTH | docs/checks/unit.log；tests/test_signup_form_block.py::test_unauthenticated_closed_door_returns_403_need_auth
+AC2 | 未认证用户访问公开活动（对照） | HTTP 200 | HTTP 200 | docs/checks/unit.log；tests/test_signup_form_block.py::test_unauthenticated_public_event_returns_200
+AC2 | 活动已截止 | HTTP 409 且 body.code=SIGNUP_CLOSED | HTTP 409 且 body.code=SIGNUP_CLOSED | docs/checks/unit.log；tests/test_signup_form_block.py::test_blocked_returns_409_with_code[event-closed-004-member-0001-SIGNUP_CLOSED]
+AC2 | 活动已结束 | HTTP 409 且 body.code=EVENT_ENDED | HTTP 409 且 body.code=EVENT_ENDED | docs/checks/unit.log；tests/test_signup_form_block.py::test_blocked_returns_409_with_code[event-ended-001-member-0001-EVENT_ENDED]
+AC2 | 满员且不候补 | HTTP 409 且 body.code=FULL | HTTP 409 且 body.code=FULL | docs/checks/unit.log；tests/test_signup_form_block.py::test_blocked_returns_409_with_code[event-closed-003-member-0001-FULL]
+AC2 | 未认证访问「已有他人报名」的闭门会（不泄露报名情况） | HTTP 403 且 body.code=NEED_AUTH | HTTP 403 且 body.code=NEED_AUTH | docs/checks/unit.log；tests/test_signup_form_block.py::test_need_auth_precedes_already_signed
+AC2 | 活动不存在 | HTTP 404 且 body.code=NOT_FOUND | HTTP 404 且 body.code=NOT_FOUND | docs/checks/unit.log；tests/test_signup_form_block.py::test_unknown_event_returns_404_not_found
+AC2 | 闭门会 need_review | true | true | docs/checks/unit.log；tests/test_signup_form_block.py::test_closed_door_sets_need_review_true
+AC2 | 公开活动 need_review | false | false | docs/checks/unit.log；tests/test_signup_form_block.py::test_public_event_sets_need_review_false
+AC3 | 成功响应（200）递归扫描 | 无 phone/email/wechat 键、无 11 位手机号子串 | 0 违规 | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_success_response_has_no_contact
+AC3 | 409 响应递归扫描 | 无 phone/email/wechat 键、无 11 位手机号子串 | 0 违规 | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_conflict_response_has_no_contact
+AC3 | 403 响应递归扫描 | 无 phone/email/wechat 键、无 11 位手机号子串 | 0 违规 | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_forbidden_response_has_no_contact
+AC3 | 档案桩里的手机号/邮箱/微信号 | 不出现在响应体任何位置 | 响应体中 0 命中 | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_profile_contact_fields_never_reach_response
+AC3 | 反向对照：8 种构造泄漏载荷（嵌套、大小写变体、掩码号码） | 守卫全部拦下 | 8/8 全部被拦下 | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_sanitize_detects_nested_and_masked_contacts
+AC3 | 反向对照：文案提到「联系方式」但无号码 | 放行 | 0 违规，正常放行 | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_sanitize_allows_consent_text_mentioning_contact
+接口契约 | 自定义问题上限 | 最多 5 题（活动配 8 题时截断为 5） | 返回 5 题，id 为 q1..q5 | docs/checks/unit.log；tests/test_signup_form_contract.py::test_custom_questions_truncated_to_five
+接口契约 | text 题型 | options 为空数组、max_length 为正整数 | options=[]、max_length=100 | docs/checks/unit.log；tests/test_signup_form_contract.py::test_question_fields_and_types
+接口契约 | 响应顶层字段 | prefill / custom_questions / notice / need_review / consent_text | 五项齐全且无多余字段 | docs/checks/unit.log；tests/test_signup_form_contract.py::test_response_top_level_keys
+迁移 | Alembic 在 PostgreSQL 16.16 上 upgrade head | 建表 events 与 event_signups 成功、退出码 0 | upgrade 与 downgrade 均退出码 0 | docs/checks/migration.log；migrations/versions/0001_create_events_and_signups.py

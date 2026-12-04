@@ -1,0 +1,51 @@
+command: python -m pytest -v tests
+python: 3.11.9
+passed: 31
+failed: 0
+exit_code: 0
+summary: ======================== 31 passed, 1 warning in 1.22s ========================
+--- test cases ---
+tests/test_signup_form_block.py::test_blocked_returns_409_with_code[event-closed-002-member-0003-ALREADY_SIGNED] PASSED [  3%]
+tests/test_signup_form_block.py::test_blocked_returns_409_with_code[event-closed-004-member-0001-SIGNUP_CLOSED] PASSED [  6%]
+tests/test_signup_form_block.py::test_blocked_returns_409_with_code[event-ended-001-member-0001-EVENT_ENDED] PASSED [  9%]
+tests/test_signup_form_block.py::test_blocked_returns_409_with_code[event-closed-003-member-0001-FULL] PASSED [ 12%]
+tests/test_signup_form_block.py::test_already_signed_returns_409_already_signed PASSED [ 16%]
+tests/test_signup_form_block.py::test_unauthenticated_closed_door_returns_403_need_auth PASSED [ 19%]
+tests/test_signup_form_block.py::test_unauthenticated_public_event_returns_200 PASSED [ 22%]
+tests/test_signup_form_block.py::test_closed_door_sets_need_review_true PASSED [ 25%]
+tests/test_signup_form_block.py::test_public_event_sets_need_review_false PASSED [ 29%]
+tests/test_signup_form_block.py::test_unknown_event_returns_404_not_found PASSED [ 32%]
+tests/test_signup_form_block.py::test_need_auth_precedes_already_signed PASSED [ 35%]
+tests/test_signup_form_contract.py::test_response_top_level_keys PASSED  [ 38%]
+tests/test_signup_form_contract.py::test_prefill_shape PASSED            [ 41%]
+tests/test_signup_form_contract.py::test_custom_questions_truncated_to_five PASSED [ 45%]
+tests/test_signup_form_contract.py::test_question_fields_and_types PASSED [ 48%]
+tests/test_signup_form_contract.py::test_consent_text_present PASSED     [ 51%]
+tests/test_signup_form_contract.py::test_notice_present PASSED           [ 54%]
+tests/test_signup_form_no_contact.py::test_success_response_has_no_contact PASSED [ 58%]
+tests/test_signup_form_no_contact.py::test_conflict_response_has_no_contact PASSED [ 61%]
+tests/test_signup_form_no_contact.py::test_forbidden_response_has_no_contact PASSED [ 64%]
+tests/test_signup_form_no_contact.py::test_profile_contact_fields_never_reach_response PASSED [ 67%]
+tests/test_signup_form_no_contact.py::test_sanitize_detects_nested_and_masked_contacts PASSED [ 70%]
+tests/test_signup_form_no_contact.py::test_sanitize_allows_consent_text_mentioning_contact PASSED [ 74%]
+tests/test_signup_form_prefill.py::test_missing_field_is_empty_string_and_editable[real_name] PASSED [ 77%]
+tests/test_signup_form_prefill.py::test_missing_field_is_empty_string_and_editable[company_name] PASSED [ 80%]
+tests/test_signup_form_prefill.py::test_missing_field_is_empty_string_and_editable[job_title] PASSED [ 83%]
+tests/test_signup_form_prefill.py::test_missing_field_is_empty_string_and_editable[industry] PASSED [ 87%]
+tests/test_signup_form_prefill.py::test_all_fields_missing_yields_four_empty_editable_fields PASSED [ 90%]
+tests/test_signup_form_prefill.py::test_blank_or_none_value_is_empty_string_and_editable[None] PASSED [ 93%]
+tests/test_signup_form_prefill.py::test_blank_or_none_value_is_empty_string_and_editable[] PASSED [ 96%]
+tests/test_signup_form_prefill.py::test_complete_profile_is_filled_and_readonly PASSED [100%]
+--- pytest output tail ---
+tests/test_signup_form_prefill.py::test_all_fields_missing_yields_four_empty_editable_fields PASSED [ 90%]
+tests/test_signup_form_prefill.py::test_blank_or_none_value_is_empty_string_and_editable[None] PASSED [ 93%]
+tests/test_signup_form_prefill.py::test_blank_or_none_value_is_empty_string_and_editable[] PASSED [ 96%]
+tests/test_signup_form_prefill.py::test_complete_profile_is_filled_and_readonly PASSED [100%]
+
+============================== warnings summary ===============================
+C:\Users\Administrator\.venvs\hf-bgm\Lib\site-packages\starlette\testclient.py:40
+  C:\Users\Administrator\.venvs\hf-bgm\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 31 passed, 1 warning in 1.22s ========================

@@ -1,0 +1,21 @@
+# Alembic 迁移证据（PostgreSQL 16.16）
+# 运行环境：Python 3.11.9 / alembic 1.14.0 / psycopg 3.2.3
+# 命令在隧道内网地址上执行，连接串仅从环境变量 DATABASE_URL 读取；本文件不含任何口令。
+command: alembic upgrade head   （DATABASE_URL 指向 PostgreSQL 16.16，DB_SCHEMA=clawhunt_2208_mig）
+result:  Running upgrade  -> 0001_create_events_and_signups, 建表 events 与 event_signups
+exit_code: 0
+command: alembic downgrade base
+result:  Running downgrade 0001_create_events_and_signups -> , 撤销建表
+exit_code: 0
+command: alembic current（head）
+result:  0001_create_events_and_signups (head)
+exit_code: 0
+
+# 迁移后 events 表列（alembic upgrade head 后查询 information_schema.columns）
+id | org_id | site_id | created_at | created_by | updated_at | deleted_at | title | access_level | status | signup_open_at | signup_close_at | event_start_at | event_end_at | capacity | allow_waitlist | notice | consent_text | custom_questions
+
+# 迁移后 event_signups 表列
+id | org_id | site_id | created_at | created_by | updated_at | deleted_at | event_id | member_id | status
+
+# 收尾：本次验证用到的独立 schema 已在验证后 DROP SCHEMA ... CASCADE，数据库无残留对象。
+# 迁移脚本：migrations/versions/0001_create_events_and_signups.py

@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clawhunt-2208-signup-form-prefill"
+version = "1.0.0"
+description = "会员小程序报名表单预填接口 GET /api/mini/events/{id}/signup-form"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.27",
+  "SQLAlchemy>=2.0",
+  "pydantic>=2.6",
+  "httpx>=0.27",
+  "alembic>=1.13",
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.1"]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools]
+zip-safe = false
