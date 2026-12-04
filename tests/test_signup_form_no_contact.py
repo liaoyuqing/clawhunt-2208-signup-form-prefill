@@ -113,27 +113,35 @@ def test_independent_guard_catches_masked_phone() -> None:
     assert MASKED_PHONE_RE.search("138 1234 5678") is not None
     assert MASKED_PHONE_RE.search("报名资料将提供给活动主办方用于签到与统计") is None
 
-UUID_WITH_DIGIT_RUN = "12345678-1234-4abc-8def-139123456789"
+UUID_WITHOUT_PHONE = "12345678-1234-4abc-8def-1234567890ab"
+UUID_WITH_PHONE = "12345678-1234-4abc-8def-139123456789"
 
 
-def test_uuid_with_digit_run_is_not_flagged() -> None:
-    """标准 UUID 整串里的 11 位数字段（139 开头）不是手机号，不得误报。"""
-    payload = {"id": UUID_WITH_DIGIT_RUN, "label": "希望对接的资源类型"}
+def test_uuid_without_phone_digits_is_not_flagged() -> None:
+    """UUID 各段都不含 11 位号码形态时放行（UUID 不再整串短路，仍逐段查号码）。"""
+    payload = {"id": UUID_WITHOUT_PHONE, "label": "希望对接的资源类型"}
     assert find_contact_violations(payload) == []
     assert_no_contact(payload)
 
 
+def test_uuid_with_phone_digits_is_flagged() -> None:
+    """UUID 尾段内嵌 11 位号码形态时判违规：整串 UUID 不再特殊放行。"""
+    assert find_contact_violations({"id": UUID_WITH_PHONE}) != []
+    with pytest.raises(AssertionError):
+        assert_no_contact({"id": UUID_WITH_PHONE})
+
+
 def test_masked_phone_inside_uuid_like_string_still_flagged() -> None:
-    """短路只对标准 36 位 UUID 整串生效：掩码号本身与自由文本里的号码串仍要拦。"""
+    """掩码号本身、自由文本里的号码串、内嵌号码的 UUID 都要拦。"""
     assert find_contact_violations({"id": "138****8000"}) != []
     assert find_contact_violations({"id": "138-1234-5678"}) != []
     assert find_contact_violations({"notice": "（138 1234 5678）"}) != []
     # 自由文本里嵌入 UUID 时仍按号码扫描（保守，宁可多报），不因整段含 UUID 就放过。
-    assert find_contact_violations({"notice": f"活动标识 {UUID_WITH_DIGIT_RUN} 电话 13812345678"}) != []
+    assert find_contact_violations({"notice": f"活动标识 {UUID_WITH_PHONE} 电话 13812345678"}) != []
 
 
 def test_uuid_shaped_question_id_returns_200(client, auth_headers) -> None:
-    """端到端：自定义问题 id 用带 11 位数字段的 UUID 时，接口仍返回 200 且 prefill 正常。"""
+    """端到端：自定义问题 id 用不含号码形态的 UUID 时，接口仍返回 200 且 prefill 正常。"""
     from app.api.deps import get_db_session
     from app.models.event import Event
 
@@ -141,7 +149,7 @@ def test_uuid_shaped_question_id_returns_200(client, auth_headers) -> None:
     event = session.get(Event, "event-public-001")
     event.custom_questions = [
         {
-            "id": UUID_WITH_DIGIT_RUN,
+            "id": UUID_WITHOUT_PHONE,
             "type": "text",
             "label": "希望对接的资源类型",
             "required": True,
@@ -154,27 +162,28 @@ def test_uuid_shaped_question_id_returns_200(client, auth_headers) -> None:
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["custom_questions"][0]["id"] == UUID_WITH_DIGIT_RUN
+    assert payload["custom_questions"][0]["id"] == UUID_WITHOUT_PHONE
     assert payload["prefill"]["real_name"]["value"]
     assert_no_contact(payload)
 
 
-HEX_WITH_DIGIT_RUN = "a1b2c3d413912345678e5f6a7b8c9d0e"
+HEX_ID_WITHOUT_PHONE = "a1b2c3d4e5f60718293a4b5c6d7e8f90"
+HEX_ID_WITH_PHONE = "a1b2c3d413912345678e5f6a7b8c9d0e"
 
 
-def test_hex_id_with_digit_run_not_flagged(client, auth_headers) -> None:
-    """32 位十六进制 id 里的 11 位数字段不是手机号：返回 200，不误判成 CONTACT_LEAK。"""
+def test_hex_id_without_phone_not_flagged(client, auth_headers) -> None:
+    """32 位十六进制 id 不含号码形态时放行：返回 200，不误判成 CONTACT_LEAK。"""
     from app.api.deps import get_db_session
     from app.models.event import Event
 
-    assert find_contact_violations({"id": HEX_WITH_DIGIT_RUN}) == []
-    assert_no_contact({"id": HEX_WITH_DIGIT_RUN})
+    assert find_contact_violations({"id": HEX_ID_WITHOUT_PHONE}) == []
+    assert_no_contact({"id": HEX_ID_WITHOUT_PHONE})
 
     session = client.app.dependency_overrides[get_db_session]()
     event = session.get(Event, "event-public-001")
     event.custom_questions = [
         {
-            "id": HEX_WITH_DIGIT_RUN,
+            "id": HEX_ID_WITHOUT_PHONE,
             "type": "text",
             "label": "希望对接的资源类型",
             "required": False,
@@ -187,16 +196,25 @@ def test_hex_id_with_digit_run_not_flagged(client, auth_headers) -> None:
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["custom_questions"][0]["id"] == HEX_WITH_DIGIT_RUN
+    assert payload["custom_questions"][0]["id"] == HEX_ID_WITHOUT_PHONE
     assert "CONTACT_LEAK" not in response.text
     assert_no_contact(payload)
 
 
-def test_phone_adjacent_to_letters_not_flagged() -> None:
-    """号码与字母连成一个标识符时不判违规（订单号、内部编码常见形态）。"""
-    assert find_contact_violations({"id": "order-A13812345678-X"}) == []
-    assert find_contact_violations({"id": "sku13812345678"}) == []
-    assert_no_contact({"id": "order-A13812345678-X"})
+def test_hex_id_embedding_phone_is_flagged() -> None:
+    """32 位十六进制 id 内嵌 11 位号码形态时判违规（串含字母也照查）。"""
+    assert find_contact_violations({"id": HEX_ID_WITH_PHONE}) != []
+    with pytest.raises(AssertionError):
+        assert_no_contact({"id": HEX_ID_WITH_PHONE})
+
+
+def test_phone_adjacent_to_letters_is_flagged() -> None:
+    """号码紧邻字母仍判违规：串内出现 11 位号码形态即拦，不因含字母放行。"""
+    assert find_contact_violations({"id": "order-A13812345678-X"}) != []
+    assert find_contact_violations({"id": "sku13812345678"}) != []
+    assert find_contact_violations({"id": "abc13812345678"}) != []
+    with pytest.raises(AssertionError):
+        assert_no_contact({"id": "abc13812345678"})
 
 
 def test_digit_run_with_phone_substring_is_flagged() -> None:
@@ -252,7 +270,9 @@ def test_masked_phone_truncated_below_seven_digits_is_not_flagged(client, auth_h
 
 
 def test_ten_digit_run_not_flagged() -> None:
-    """纯数字 10 位（1381234567）不是 11 位号码，必须放行。"""
+    """纯数字 10 位（1381234567）与不含号码形态的订单号（A2026120412）必须放行。"""
     assert find_contact_violations({"id": "1381234567"}) == []
     assert find_contact_violations({"notice": "订单尾号 1381234567"}) == []
+    assert find_contact_violations({"id": "A2026120412"}) == []
     assert_no_contact({"id": "1381234567"})
+    assert_no_contact({"id": "A2026120412"})

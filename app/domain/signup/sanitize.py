@@ -13,23 +13,14 @@ FORBIDDEN_KEY_TOKENS = ("phone", "email", "wechat")
 # 11 位手机号形态；掩码只认严格 11 位，故 138****12345（尾号 5 位）不算号码。
 PHONE_PATTERN = re.compile(r"1[3-9]\d{9}")
 MASKED_PHONE_PATTERN = re.compile(r"1[3-9]\d(?:\*{4}\d{4}|[\s\-]?\d{4}[\s\-]?\d{4})")
-# 标准 36 位 UUID 整串短路：业务主键里的数字段可能凑出 11 位号码，不能误判。
-UUID_PATTERN = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+# 连续字母数字串：号码只在串内查，串含字母也照查——字母紧邻不等于安全。
+ALNUM_RUN_PATTERN = re.compile(r"[0-9A-Za-z]+")
 ALNUM_PATTERN = re.compile(r"[0-9A-Za-z]")
 
 
 def _is_alnum(char: str) -> bool:
     """单个字符是否为字母或数字；越界传空串返回 False。"""
     return bool(char) and ALNUM_PATTERN.fullmatch(char) is not None
-
-
-def _token_has_letter(text: str, start: int, end: int) -> bool:
-    """号码所在的连续字母数字串是否含字母（含字母即标识符，如订单号、十六进制 id）。"""
-    while start > 0 and _is_alnum(text[start - 1]):
-        start -= 1
-    while end < len(text) and _is_alnum(text[end]):
-        end += 1
-    return any(char.isalpha() for char in text[start:end])
 
 
 def _bounded(pattern: re.Pattern[str], text: str) -> bool:
@@ -40,6 +31,11 @@ def _bounded(pattern: re.Pattern[str], text: str) -> bool:
         if not _is_alnum(before) and not _is_alnum(after):
             return True
     return False
+
+
+def _has_phone_in_alnum_run(text: str) -> bool:
+    """任一连续字母数字串内含 11 位手机号形态即命中；串里含字母不再放行。"""
+    return any(PHONE_PATTERN.search(run.group(0)) for run in ALNUM_RUN_PATTERN.finditer(text))
 
 
 def find_contact_violations(payload: object, path: str = "$") -> list[str]:
@@ -58,12 +54,10 @@ def find_contact_violations(payload: object, path: str = "$") -> list[str]:
             violations.extend(find_contact_violations(value, f"{path}[{index}]"))
         return violations
     if isinstance(payload, str):
-        if UUID_PATTERN.fullmatch(payload.strip()):
-            return violations
-        # 从严口径：号码只要落在纯数字串里就判违规。138123456789（12 位）含合法 11 位子串，
-        # 按「响应不得含 11 位手机号格式字符串」一律拦下——宁误拦不漏放，因为漏放会真泄漏。
-        # 掩码形态（138****12345）与含字母标识符（订单号、32 位十六进制 id）仍放行。
-        if any(not _token_has_letter(payload, m.start(), m.end()) for m in PHONE_PATTERN.finditer(payload)):
+        # 从严口径：只在连续字母数字串内找 11 位号码形态，找到即拦——abc13812345678、
+        # 138123456789（12 位）都命中；不含号码形态的标识符（32 位 hex、A2026120412、
+        # 10 位纯数字串）放行。掩码另按独立成词规则判定，掩码不是 11 位号码形态。
+        if _has_phone_in_alnum_run(payload):
             violations.append(f"{path}: 11-digit phone number")
         elif _bounded(MASKED_PHONE_PATTERN, payload):
             violations.append(f"{path}: masked phone number")
