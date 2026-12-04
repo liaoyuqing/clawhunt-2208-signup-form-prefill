@@ -4,6 +4,8 @@
 """
 from __future__ import annotations
 
+import pytest
+
 from app.domain.signup.sanitize import find_contact_violations
 from tests.contact_guard import (
     FORBIDDEN_KEYS,
@@ -191,10 +193,20 @@ def test_hex_id_with_digit_run_not_flagged(client, auth_headers) -> None:
 
 
 def test_phone_adjacent_to_letters_not_flagged() -> None:
-    """号码前后紧邻字母数字时视为标识符片段，不判违规（订单号、内部编码常见形态）。"""
+    """号码与字母连成一个标识符时不判违规（订单号、内部编码常见形态）。"""
     assert find_contact_violations({"id": "order-A13812345678-X"}) == []
     assert find_contact_violations({"id": "sku13812345678"}) == []
     assert_no_contact({"id": "order-A13812345678-X"})
+
+
+def test_digit_run_with_phone_substring_is_flagged() -> None:
+    """纯数字串里的 11 位号码必须拦：138123456789（12 位）不允许靠子串漏网。"""
+    assert find_contact_violations({"notice": "联系电话 138123456789"}) != []
+    assert find_contact_violations({"notice": "1381234567890"}) != []
+    assert find_contact_violations({"id": "138123456789"}) != []
+
+    with pytest.raises(AssertionError):
+        assert_no_contact({"notice": "138123456789"})
 
 
 def test_phone_with_punctuation_still_flagged() -> None:

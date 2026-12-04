@@ -36,3 +36,4 @@ AC3 | 号码紧邻字母（order-A13812345678-X、sku13812345678） | 视为标�
 AC3 | 标点包裹的真号码（联系电话：13812345678。） | 仍拦下（边界规则不放真号码） | 三种写法全部命中 | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_phone_with_punctuation_still_flagged
 AC3 | 掩码 4 位 + 尾号 5 位（138****12345，合计 12 位） | 不是 11 位号码，不判违规，接口 200 | 0 违规，HTTP 200，无 CONTACT_LEAK | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_masked_phone_with_trailing_extra_digit_is_not_flagged
 AC3 | 掩码 4 位 + 尾号 3 位（138****800，可见数字不足 7 位） | 不构成号码形态，不判违规，接口 200 | 0 违规，HTTP 200，无 CONTACT_LEAK | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_masked_phone_truncated_below_seven_digits_is_not_flagged
+AC3 | 纯数字串里的 11 位号码（138123456789，12 位纯数字） | 判违规：11 位号码落在纯数字串里即拦，不允许长子串漏网 | 守卫命中 1 处违规，独立守卫同样断言失败 | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_digit_run_with_phone_substring_is_flagged
