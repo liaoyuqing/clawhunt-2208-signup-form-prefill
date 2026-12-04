@@ -127,7 +127,7 @@ def test_masked_phone_inside_uuid_like_string_still_flagged() -> None:
     assert find_contact_violations({"id": "138-1234-5678"}) != []
     assert find_contact_violations({"notice": "（138 1234 5678）"}) != []
     # 自由文本里嵌入 UUID 时仍按号码扫描（保守，宁可多报），不因整段含 UUID 就放过。
-    assert find_contact_violations({"notice": f"活动标识 {UUID_WITH_DIGIT_RUN}"}) != []
+    assert find_contact_violations({"notice": f"活动标识 {UUID_WITH_DIGIT_RUN} 电话 13812345678"}) != []
 
 
 def test_uuid_shaped_question_id_returns_200(client, auth_headers) -> None:
@@ -202,3 +202,38 @@ def test_phone_with_punctuation_still_flagged() -> None:
     assert find_contact_violations({"notice": "联系电话：13812345678。"}) != []
     assert find_contact_violations({"notice": "（138-1234-5678）"}) != []
     assert find_contact_violations({"notice": "到场请联系 13800138000，"}) != []
+
+
+def _set_notice(client, text: str) -> None:
+    """把公开活动的须知改成给定文案，用于端到端验证守卫放行/拦截。"""
+    from app.api.deps import get_db_session
+    from app.models.event import Event
+
+    session = client.app.dependency_overrides[get_db_session]()
+    event = session.get(Event, "event-public-001")
+    event.notice = text
+    session.commit()
+
+
+def test_masked_phone_with_trailing_extra_digit_is_not_flagged(client, auth_headers) -> None:
+    """掩码 4 位 + 尾号 5 位（合计 12 位）不是 11 位号码：不得误判成 CONTACT_LEAK。"""
+    assert find_contact_violations({"notice": "报名须知：138****12345"}) == []
+
+    _set_notice(client, "报名须知：138****12345")
+    response = client.get("/api/mini/events/event-public-001/signup-form", headers=auth_headers)
+
+    assert response.status_code == 200
+    assert "CONTACT_LEAK" not in response.text
+    assert_no_contact(response.json())
+
+
+def test_masked_phone_truncated_below_seven_digits_is_not_flagged(client, auth_headers) -> None:
+    """掩码 4 位 + 尾号 3 位（可见数字不足 7 位）不构成号码形态，同样放行。"""
+    assert find_contact_violations({"notice": "报名须知：138****800"}) == []
+
+    _set_notice(client, "报名须知：138****800")
+    response = client.get("/api/mini/events/event-public-001/signup-form", headers=auth_headers)
+
+    assert response.status_code == 200
+    assert "CONTACT_LEAK" not in response.text
+    assert_no_contact(response.json())

@@ -34,3 +34,5 @@ AC3 | 端到端：自定义问题 id 为带数字段 UUID | HTTP 200，prefill �
 AC3 | 32 位十六进制 id 里的 11 位数字段 | 不误判为手机号，接口返回 200 而非 500 | HTTP 200，id 原样返回，无 CONTACT_LEAK | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_hex_id_with_digit_run_not_flagged
 AC3 | 号码紧邻字母（order-A13812345678-X、sku13812345678） | 视为标识符片段，不判违规 | 0 违规 | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_phone_adjacent_to_letters_not_flagged
 AC3 | 标点包裹的真号码（联系电话：13812345678。） | 仍拦下（边界规则不放真号码） | 三种写法全部命中 | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_phone_with_punctuation_still_flagged
+AC3 | 掩码 4 位 + 尾号 5 位（138****12345，合计 12 位） | 不是 11 位号码，不判违规，接口 200 | 0 违规，HTTP 200，无 CONTACT_LEAK | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_masked_phone_with_trailing_extra_digit_is_not_flagged
+AC3 | 掩码 4 位 + 尾号 3 位（138****800，可见数字不足 7 位） | 不构成号码形态，不判违规，接口 200 | 0 违规，HTTP 200，无 CONTACT_LEAK | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_masked_phone_truncated_below_seven_digits_is_not_flagged
