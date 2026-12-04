@@ -3,7 +3,7 @@ python: 3.11.9
 passed: 41
 failed: 0
 exit_code: 0
-summary: ======================== 41 passed, 1 warning in 2.38s ========================
+summary: ======================== 41 passed, 1 warning in 2.91s ========================
 --- test cases ---
 tests/test_signup_form_block.py::test_blocked_returns_409_with_code[event-closed-002-member-0003-ALREADY_SIGNED] PASSED [  2%]
 tests/test_signup_form_block.py::test_blocked_returns_409_with_code[event-closed-004-member-0001-SIGNUP_CLOSED] PASSED [  4%]
@@ -58,4 +58,4 @@ C:\Users\Administrator\.venvs\hf-bgm\Lib\site-packages\starlette\testclient.py:4
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================== 41 passed, 1 warning in 2.38s ========================
+======================== 41 passed, 1 warning in 2.91s ========================
