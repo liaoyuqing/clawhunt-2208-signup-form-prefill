@@ -122,12 +122,11 @@ def test_uuid_with_digit_run_is_not_flagged() -> None:
 
 
 def test_masked_phone_inside_uuid_like_string_still_flagged() -> None:
-    """短路只对标准 36 位 UUID 整串生效：带 * 或 - 的掩码号即使在 UUID 样子串里仍要拦。"""
-    uuid_like = "138****8000-1234-4abc-8def-123456789abc"
-    assert find_contact_violations({"id": uuid_like}) != []
-    masked_only = "138-1234-5678-1234-4abc-8def-1234567890"
-    assert find_contact_violations({"id": masked_only}) != []
-    # 只有整串是标准 UUID 才短路；自由文本里嵌入 UUID 时仍按号码扫描（保守，宁可多报）。
+    """短路只对标准 36 位 UUID 整串生效：掩码号本身与自由文本里的号码串仍要拦。"""
+    assert find_contact_violations({"id": "138****8000"}) != []
+    assert find_contact_violations({"id": "138-1234-5678"}) != []
+    assert find_contact_violations({"notice": "（138 1234 5678）"}) != []
+    # 自由文本里嵌入 UUID 时仍按号码扫描（保守，宁可多报），不因整段含 UUID 就放过。
     assert find_contact_violations({"notice": f"活动标识 {UUID_WITH_DIGIT_RUN}"}) != []
 
 
@@ -156,3 +155,50 @@ def test_uuid_shaped_question_id_returns_200(client, auth_headers) -> None:
     assert payload["custom_questions"][0]["id"] == UUID_WITH_DIGIT_RUN
     assert payload["prefill"]["real_name"]["value"]
     assert_no_contact(payload)
+
+
+HEX_WITH_DIGIT_RUN = "a1b2c3d413912345678e5f6a7b8c9d0e"
+
+
+def test_hex_id_with_digit_run_not_flagged(client, auth_headers) -> None:
+    """32 位十六进制 id 里的 11 位数字段不是手机号：返回 200，不误判成 CONTACT_LEAK。"""
+    from app.api.deps import get_db_session
+    from app.models.event import Event
+
+    assert find_contact_violations({"id": HEX_WITH_DIGIT_RUN}) == []
+    assert_no_contact({"id": HEX_WITH_DIGIT_RUN})
+
+    session = client.app.dependency_overrides[get_db_session]()
+    event = session.get(Event, "event-public-001")
+    event.custom_questions = [
+        {
+            "id": HEX_WITH_DIGIT_RUN,
+            "type": "text",
+            "label": "希望对接的资源类型",
+            "required": False,
+            "max_length": 120,
+        }
+    ]
+    session.commit()
+
+    response = client.get("/api/mini/events/event-public-001/signup-form", headers=auth_headers)
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["custom_questions"][0]["id"] == HEX_WITH_DIGIT_RUN
+    assert "CONTACT_LEAK" not in response.text
+    assert_no_contact(payload)
+
+
+def test_phone_adjacent_to_letters_not_flagged() -> None:
+    """号码前后紧邻字母数字时视为标识符片段，不判违规（订单号、内部编码常见形态）。"""
+    assert find_contact_violations({"id": "order-A13812345678-X"}) == []
+    assert find_contact_violations({"id": "sku13812345678"}) == []
+    assert_no_contact({"id": "order-A13812345678-X"})
+
+
+def test_phone_with_punctuation_still_flagged() -> None:
+    """标点包裹的真号码仍要拦下：边界规则只放过标识符内的数字段。"""
+    assert find_contact_violations({"notice": "联系电话：13812345678。"}) != []
+    assert find_contact_violations({"notice": "（138-1234-5678）"}) != []
+    assert find_contact_violations({"notice": "到场请联系 13800138000，"}) != []

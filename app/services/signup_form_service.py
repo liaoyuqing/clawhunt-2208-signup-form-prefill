@@ -64,13 +64,20 @@ class SignupFormService:
         """按白名单组装四个预填字段。
 
         档案缺失或字段为空 → value 为空字符串且 editable=True；
-        档案有值 → value 为原值且 editable=False（已是准确资料，默认只读）。
+        档案有值 → value 为原值且 editable=True（预填只带出资料，允许本人修正过期信息）。
+        editable=False 是扩展位：上游档案把字段标记为已实名锁定/只读时该字段才置 False，
+        当前档案桩没有锁定标记，故四项均为 True。
         """
         prefill: dict[str, PrefillField] = {}
         for field_name in PREFILL_WHITELIST:
             value = profile.get(field_name) if profile is not None else ""
             if value:
-                prefill[field_name] = PrefillField(value=value, editable=False)
+                prefill[field_name] = PrefillField(value=value, editable=not self._is_locked(profile, field_name))
             else:
                 prefill[field_name] = PrefillField(value="", editable=True)
         return prefill
+
+    def _is_locked(self, profile, field_name: str) -> bool:
+        """上游锁定标记：档案返回 locked_fields 且包含该字段时，预填值置为只读。"""
+        locked = getattr(profile, "locked_fields", None) or ()
+        return field_name in locked

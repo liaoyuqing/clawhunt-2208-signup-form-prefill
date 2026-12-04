@@ -27,6 +27,28 @@ UUID_PATTERN = re.compile(
     r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 )
 
+# 字母数字字符：号码两侧紧邻它，说明该数字段是标识符的一部分（订单号、十六进制 id）。
+WORD_CHAR_PATTERN = re.compile(r"[0-9A-Za-z]")
+
+
+def _is_word_char(char: str) -> bool:
+    """单个字符是否为字母或数字；越界传空串返回 False。"""
+    return bool(char) and WORD_CHAR_PATTERN.fullmatch(char) is not None
+
+
+def _bounded(pattern: re.Pattern[str], text: str) -> re.Match[str] | None:
+    """号码只在独立成词时算命中：match 前后紧邻字符都不是字母或数字。
+
+    这样 32 位十六进制 id、订单号 A13812345678X 里的数字段不会被当成手机号；
+    而「联系电话：13812345678。」这类标点包裹的真号码仍然命中。
+    """
+    for match in pattern.finditer(text):
+        before = text[match.start() - 1:match.start()]
+        after = text[match.end():match.end() + 1]
+        if not _is_word_char(before) and not _is_word_char(after):
+            return match
+    return None
+
 
 def find_contact_violations(payload: object, path: str = "$") -> list[str]:
     """递归扫描 JSON 载荷，返回全部违规位置描述。"""
@@ -48,9 +70,9 @@ def find_contact_violations(payload: object, path: str = "$") -> list[str]:
         # 注意这里是整串匹配，不做前缀或子串短路，UUID 片段仍会被正常扫描。
         if UUID_PATTERN.fullmatch(payload.strip()):
             return violations
-        if PHONE_PATTERN.search(payload):
+        if _bounded(PHONE_PATTERN, payload):
             violations.append(f"{path}: 11-digit phone number")
-        elif MASKED_PHONE_PATTERN.search(payload):
+        elif _bounded(MASKED_PHONE_PATTERN, payload):
             violations.append(f"{path}: masked phone number")
         return violations
     return violations

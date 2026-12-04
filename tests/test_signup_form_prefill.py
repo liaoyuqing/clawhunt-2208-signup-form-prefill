@@ -15,7 +15,7 @@ PREFILL_KEYS = ("real_name", "company_name", "job_title", "industry")
 def test_missing_field_is_empty_string_and_editable(
     client, auth_headers, missing_field
 ) -> None:
-    """单个字段缺失：该字段空串 + editable=true，其余三项保留档案值。"""
+    """单个字段缺失：该字段空串 + editable=true，其余三项保留档案值且同样可编辑。"""
     from app.clients.crm_profile import CrmProfileStub
     from tests.conftest import MEMBER_ID, PROFILES
 
@@ -34,7 +34,7 @@ def test_missing_field_is_empty_string_and_editable(
         if other == missing_field:
             continue
         assert payload["prefill"][other]["value"] != ""
-        assert payload["prefill"][other]["editable"] is False
+        assert payload["prefill"][other]["editable"] is True
     assert_no_contact(payload)
 
 
@@ -76,14 +76,14 @@ def test_blank_or_none_value_is_empty_string_and_editable(
     assert_no_contact(payload)
 
 
-def test_complete_profile_is_filled_and_readonly(client, auth_headers) -> None:
-    """档案完整：四字段有值且 editable=false。"""
+def test_complete_profile_is_filled_and_editable(client, auth_headers) -> None:
+    """档案完整：四字段带出原值且 editable=true（允许本人修正过期信息）。"""
     response = client.get("/api/mini/events/event-public-001/signup-form", headers=auth_headers)
 
     assert response.status_code == 200
     payload = response.json()
     assert payload["prefill"]["real_name"]["value"] == "测试会员甲"
-    assert payload["prefill"]["real_name"]["editable"] is False
+    assert payload["prefill"]["real_name"]["editable"] is True
     assert payload["prefill"]["company_name"]["value"] == "虚构科技有限公司"
     assert payload["prefill"]["job_title"]["value"] == "产品经理"
     assert payload["prefill"]["industry"]["value"] == "智能制造"

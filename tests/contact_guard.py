@@ -20,6 +20,9 @@ UUID_RE = re.compile(
     r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 )
 
+# 字母数字字符：号码紧邻它说明是标识符的一部分（十六进制 id、订单号），不算联系方式。
+ALNUM_RE = re.compile(r"[0-9A-Za-z]")
+
 
 def collect_keys(payload: object, found: list[str] | None = None) -> list[str]:
     """递归收集全部键名（含嵌套 dict 与 list 内的对象）。"""
@@ -50,6 +53,18 @@ def collect_strings(payload: object, found: list[str] | None = None) -> list[str
     return found
 
 
+def has_standalone(pattern: re.Pattern[str], text: str) -> bool:
+    """号码是否独立成词：match 前后紧邻字符都不是字母或数字。"""
+    for match in pattern.finditer(text):
+        before = text[match.start() - 1:match.start()]
+        after = text[match.end():match.end() + 1]
+        before_alnum = ALNUM_RE.fullmatch(before) is not None
+        after_alnum = ALNUM_RE.fullmatch(after) is not None
+        if not before_alnum and not after_alnum:
+            return True
+    return False
+
+
 def assert_no_contact(payload: object) -> None:
     """递归断言：无私密键名、无 11 位手机号子串、无掩码号码。"""
     for key in collect_keys(payload):
@@ -61,9 +76,9 @@ def assert_no_contact(payload: object) -> None:
     for text in collect_strings(payload):
         if UUID_RE.fullmatch(text.strip()):
             continue
-        assert PHONE_RE.search(text) is None, (
+        assert not has_standalone(PHONE_RE, text), (
             f"响应含 11 位手机号格式字符串：{text!r}"
         )
-        assert MASKED_PHONE_RE.search(text) is None, (
+        assert not has_standalone(MASKED_PHONE_RE, text), (
             f"响应含掩码手机号格式字符串：{text!r}"
         )

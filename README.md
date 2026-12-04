@@ -59,7 +59,7 @@ python -m app.cli --seed-demo --member-id member-demo-001
 python -m pytest -v tests
 ```
 
-期望输出末行形如 `33 passed`，退出码 0。
+期望输出末行形如 `39 passed`，退出码 0。
 
 一条命令同时跑用例并落证据日志：
 
@@ -115,7 +115,7 @@ docs/checks/                  机器可读证据日志
 
 | 响应字段 | 档案字段 | 来源接口 | 桩实现 | 处理规则 |
 | --- | --- | --- | --- | --- |
-| `prefill.real_name` | `real_name` | 会员档案接口 `GET {CRM_PROFILE_BASE_URL}/api/v1/member-profiles/{member_id}` | `CrmProfileStub.fetch_profile()`（`app/clients/crm_profile.py`） | 有值 → `value` 为该值且 `editable=false`；缺失/为 None/空串 → `value=""` 且 `editable=true` |
+| `prefill.real_name` | `real_name` | 会员档案接口 `GET {CRM_PROFILE_BASE_URL}/api/v1/member-profiles/{member_id}` | `CrmProfileStub.fetch_profile()`（`app/clients/crm_profile.py`） | 有值 → `value` 为该值且 `editable=true`；缺失/为 None/空串 → `value=""` 且 `editable=true` |
 | `prefill.company_name` | `company_name` | 同上 | 同上 | 同上 |
 | `prefill.job_title` | `job_title` | 同上 | 同上 | 同上 |
 | `prefill.industry` | `industry` | 同上 | 同上 | 同上 |
@@ -123,7 +123,10 @@ docs/checks/                  机器可读证据日志
 - 档案里存在但不在白名单内的字段（手机号、邮箱、微信号等）在档案层就被丢弃，
   `CrmProfileStub.fetch_profile()` 与 `HttpCrmProfileClient.fetch_profile()` 都不会把它们返回给业务层。
 - 档案整体查不到时返回空的 `MemberProfile`，四个字段全部落为 `value=""`、`editable=true`。
-- `editable` 的含义：有档案值时不可改（交给用户确认与修改走报名提交接口），无档案值时可填。
+- `editable` 的含义：预填只负责带出资料，用户可自行修正过期信息，故有值时同样为 `true`；
+  档案值为空串时也是 `true`（本来就是空白待填）。`editable=false` 是留给上游锁定标记的扩展位——
+  档案返回 `locked_fields` 且包含该字段（例如已实名核验、禁止本人修改）时才置 `false`；
+  当前档案桩没有锁定标记，故四项均为 `true`。
 
 ### 5.2 custom_questions
 
@@ -171,10 +174,10 @@ docs/checks/                  机器可读证据日志
 ```json
 {
   "prefill": {
-    "real_name":    {"value": "测试会员甲", "editable": false},
-    "company_name": {"value": "虚构科技有限公司", "editable": false},
-    "job_title":    {"value": "产品经理", "editable": false},
-    "industry":     {"value": "智能制造", "editable": false}
+    "real_name":    {"value": "测试会员甲", "editable": true},
+    "company_name": {"value": "虚构科技有限公司", "editable": true},
+    "job_title":    {"value": "产品经理", "editable": true},
+    "industry":     {"value": "智能制造", "editable": true}
   },
   "custom_questions": [
     {"id": "q1", "type": "text", "label": "希望对接的资源类型", "required": true, "options": [], "max_length": 100},
@@ -223,6 +226,9 @@ docs/checks/                  机器可读证据日志
 
 扫描规则：键名按子串匹配（`phone`、`email`、`wechat`，大小写不敏感，任何层级都算）；
 字符串按连续 11 位手机号正则匹配，掩码形态（数字中夹空格或短横线或星号）另有一条规则。
+号码只在独立成词时判违规：match 前后紧邻字符都不是字母或数字才算命中，
+嵌在字母数字串里的数字段（32 位十六进制 id、订单号 `order-A13812345678-X`）视为标识符，不算联系方式；
+标点或空格包裹的真号码（`联系电话：13812345678。`）仍然拦下。
 
 响应里可能出现的 UUID 标识（活动 id、自定义问题 id 等）不参与号码扫描：整串是标准 36 位
 UUID 时只查键名、跳过号码正则，避免 UUID 里的数字段被误判成手机号。短路只对整串生效，
@@ -234,9 +240,9 @@ UUID 时只查键名、跳过号码正则，避免 UUID 里的数字段被误判
 
 | 文件 | 覆盖内容 |
 | --- | --- |
-| `tests/test_signup_form_prefill.py` | AC1：四个字段各自缺失、整份档案缺失、值为 None/空串、字段齐全只读 |
+| `tests/test_signup_form_prefill.py` | AC1：四个字段各自缺失、整份档案缺失、值为 None/空串、字段齐全可编辑 |
 | `tests/test_signup_form_block.py` | AC2：已报名、已截止、已结束、满员、未认证访问闭门会、未认证访问公开活动、活动不存在、判定优先级 |
-| `tests/test_signup_form_no_contact.py` | AC3：200/409/403 三响应递归扫描 + 8 种反向对照 + 正常文案放行 + UUID 不误报三条 |
+| `tests/test_signup_form_no_contact.py` | AC3：200/409/403 三响应递归扫描 + 8 种反向对照 + 正常文案放行 + UUID 与十六进制 id 不误报 + 号码边界三例 |
 | `tests/test_signup_form_contract.py` | 接口契约：顶层字段、prefill 结构、题数截断、题型约束、须知与授权文案 |
 
 证据文件：
