@@ -20,6 +20,13 @@ PHONE_PATTERN = re.compile(r"1[3-9]\d{9}")
 # 前 3 位必须是 1[3-9]\d，之后允许数字之间夹空格、短横线或星号，总计 11 位左右。
 MASKED_PHONE_PATTERN = re.compile(r"1[3-9]\d(?:[\s\-*]{0,4}\d){4,11}")
 
+# 标准 36 位 UUID：活动 id、自定义问题 id 等业务标识用这个形态。
+# 业务表统一用 UUID 主键，其数字段可能凑出 1[3-9] 开头的 11 位数字，
+# 若不短路会被号码正则误判成手机号，故整串是标准 UUID 时跳过号码扫描。
+UUID_PATTERN = re.compile(
+    r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+)
+
 
 def find_contact_violations(payload: object, path: str = "$") -> list[str]:
     """递归扫描 JSON 载荷，返回全部违规位置描述。"""
@@ -37,6 +44,10 @@ def find_contact_violations(payload: object, path: str = "$") -> list[str]:
             violations.extend(find_contact_violations(value, f"{path}[{index}]"))
         return violations
     if isinstance(payload, str):
+        # 整串是标准 UUID 时只看键名、不扫号码：UUID 里的数字不是联系方式。
+        # 注意这里是整串匹配，不做前缀或子串短路，UUID 片段仍会被正常扫描。
+        if UUID_PATTERN.fullmatch(payload.strip()):
+            return violations
         if PHONE_PATTERN.search(payload):
             violations.append(f"{path}: 11-digit phone number")
         elif MASKED_PHONE_PATTERN.search(payload):

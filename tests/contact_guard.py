@@ -14,6 +14,12 @@ PHONE_RE = re.compile(r"1[3-9]\d{9}")
 # 前 3 位必须是 1[3-9]\d，之后允许数字之间夹空格、短横线或星号，总计 11 位左右。
 MASKED_PHONE_RE = re.compile(r"1[3-9]\d(?:[\s\-*]{0,4}\d){4,11}")
 
+# 标准 36 位 UUID（应用侧同样短路，这里独立重写一份，不复用应用代码）：
+# 业务标识里的数字段不是联系方式，整串是标准 UUID 时不参与号码扫描。
+UUID_RE = re.compile(
+    r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+)
+
 
 def collect_keys(payload: object, found: list[str] | None = None) -> list[str]:
     """递归收集全部键名（含嵌套 dict 与 list 内的对象）。"""
@@ -53,6 +59,8 @@ def assert_no_contact(payload: object) -> None:
                 f"响应含禁用键名 {forbidden!r}（实际键名 {key!r}）"
             )
     for text in collect_strings(payload):
+        if UUID_RE.fullmatch(text.strip()):
+            continue
         assert PHONE_RE.search(text) is None, (
             f"响应含 11 位手机号格式字符串：{text!r}"
         )

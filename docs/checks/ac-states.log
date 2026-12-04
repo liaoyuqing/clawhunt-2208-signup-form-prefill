@@ -28,3 +28,6 @@ AC3 | 反向对照：文案提到「联系方式」但无号码 | 放行 | 0 违
 迁移 | Alembic 在 PostgreSQL 16.16 上 upgrade head | 建表 events 与 event_signups 成功、退出码 0 | upgrade 与 downgrade 均退出码 0 | docs/checks/migration.log；migrations/versions/0001_create_events_and_signups.py
 AC3 | 反向对照：活动须知混入掩码手机号（138****8000） | 服务端自检拦下，返回 500 + code=CONTACT_LEAK | HTTP 500 + code=CONTACT_LEAK，响应体递归无联系方式 | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_service_blocks_masked_phone_in_notice
 AC3 | 测试侧独立守卫的掩码规则 | 能识别 138****8000 / 138-1234-5678 / 138 1234 5678，放行正常文案 | 3 种掩码全部命中，正常文案 0 命中 | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_independent_guard_catches_masked_phone
+AC3 | 标准 UUID 整串里的 11 位数字段（139 开头） | 不误判为手机号、不抛 CONTACT_LEAK | 0 违规，守卫放行 | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_uuid_with_digit_run_is_not_flagged
+AC3 | UUID 样子的串里含掩码号码 | 仍被拦下（短路只对标准 36 位整串生效） | 两类串均命中，自由文本嵌 UUID 亦按号码扫描 | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_masked_phone_inside_uuid_like_string_still_flagged
+AC3 | 端到端：自定义问题 id 为带数字段 UUID | HTTP 200，prefill 正常，响应递归无联系方式 | HTTP 200，id 原样返回 | docs/checks/unit.log；tests/test_signup_form_no_contact.py::test_uuid_shaped_question_id_returns_200

@@ -224,6 +224,10 @@ docs/checks/                  机器可读证据日志
 扫描规则：键名按子串匹配（`phone`、`email`、`wechat`，大小写不敏感，任何层级都算）；
 字符串按连续 11 位手机号正则匹配，掩码形态（数字中夹空格或短横线或星号）另有一条规则。
 
+响应里可能出现的 UUID 标识（活动 id、自定义问题 id 等）不参与号码扫描：整串是标准 36 位
+UUID 时只查键名、跳过号码正则，避免 UUID 里的数字段被误判成手机号。短路只对整串生效，
+自由文本里嵌入 UUID 时仍按号码扫描（宁可多报）。
+
 ## 八、测试与证据
 
 用例分四支，覆盖工单三条验收标准：
@@ -232,7 +236,7 @@ docs/checks/                  机器可读证据日志
 | --- | --- |
 | `tests/test_signup_form_prefill.py` | AC1：四个字段各自缺失、整份档案缺失、值为 None/空串、字段齐全只读 |
 | `tests/test_signup_form_block.py` | AC2：已报名、已截止、已结束、满员、未认证访问闭门会、未认证访问公开活动、活动不存在、判定优先级 |
-| `tests/test_signup_form_no_contact.py` | AC3：200/409/403 三响应递归扫描 + 8 种反向对照 + 正常文案放行 |
+| `tests/test_signup_form_no_contact.py` | AC3：200/409/403 三响应递归扫描 + 8 种反向对照 + 正常文案放行 + UUID 不误报三条 |
 | `tests/test_signup_form_contract.py` | 接口契约：顶层字段、prefill 结构、题数截断、题型约束、须知与授权文案 |
 
 证据文件：

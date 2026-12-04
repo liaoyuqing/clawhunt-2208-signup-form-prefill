@@ -1,47 +1,50 @@
 command: python -m pytest -v tests
 python: 3.11.9
-passed: 33
+passed: 36
 failed: 0
 exit_code: 0
-summary: ======================== 33 passed, 1 warning in 1.91s ========================
+summary: ======================== 36 passed, 1 warning in 2.21s ========================
 --- test cases ---
-tests/test_signup_form_block.py::test_blocked_returns_409_with_code[event-closed-002-member-0003-ALREADY_SIGNED] PASSED [  3%]
-tests/test_signup_form_block.py::test_blocked_returns_409_with_code[event-closed-004-member-0001-SIGNUP_CLOSED] PASSED [  6%]
-tests/test_signup_form_block.py::test_blocked_returns_409_with_code[event-ended-001-member-0001-EVENT_ENDED] PASSED [  9%]
-tests/test_signup_form_block.py::test_blocked_returns_409_with_code[event-closed-003-member-0001-FULL] PASSED [ 12%]
-tests/test_signup_form_block.py::test_already_signed_returns_409_already_signed PASSED [ 15%]
-tests/test_signup_form_block.py::test_unauthenticated_closed_door_returns_403_need_auth PASSED [ 18%]
-tests/test_signup_form_block.py::test_unauthenticated_public_event_returns_200 PASSED [ 21%]
-tests/test_signup_form_block.py::test_closed_door_sets_need_review_true PASSED [ 24%]
-tests/test_signup_form_block.py::test_public_event_sets_need_review_false PASSED [ 27%]
-tests/test_signup_form_block.py::test_unknown_event_returns_404_not_found PASSED [ 30%]
-tests/test_signup_form_block.py::test_need_auth_precedes_already_signed PASSED [ 33%]
-tests/test_signup_form_contract.py::test_response_top_level_keys PASSED  [ 36%]
-tests/test_signup_form_contract.py::test_prefill_shape PASSED            [ 39%]
-tests/test_signup_form_contract.py::test_custom_questions_truncated_to_five PASSED [ 42%]
-tests/test_signup_form_contract.py::test_question_fields_and_types PASSED [ 45%]
-tests/test_signup_form_contract.py::test_consent_text_present PASSED     [ 48%]
-tests/test_signup_form_contract.py::test_notice_present PASSED           [ 51%]
-tests/test_signup_form_no_contact.py::test_success_response_has_no_contact PASSED [ 54%]
-tests/test_signup_form_no_contact.py::test_conflict_response_has_no_contact PASSED [ 57%]
-tests/test_signup_form_no_contact.py::test_forbidden_response_has_no_contact PASSED [ 60%]
-tests/test_signup_form_no_contact.py::test_profile_contact_fields_never_reach_response PASSED [ 63%]
-tests/test_signup_form_no_contact.py::test_sanitize_detects_nested_and_masked_contacts PASSED [ 66%]
-tests/test_signup_form_no_contact.py::test_sanitize_allows_consent_text_mentioning_contact PASSED [ 69%]
-tests/test_signup_form_no_contact.py::test_service_blocks_masked_phone_in_notice PASSED [ 72%]
-tests/test_signup_form_no_contact.py::test_independent_guard_catches_masked_phone PASSED [ 75%]
-tests/test_signup_form_prefill.py::test_missing_field_is_empty_string_and_editable[real_name] PASSED [ 78%]
-tests/test_signup_form_prefill.py::test_missing_field_is_empty_string_and_editable[company_name] PASSED [ 81%]
-tests/test_signup_form_prefill.py::test_missing_field_is_empty_string_and_editable[job_title] PASSED [ 84%]
-tests/test_signup_form_prefill.py::test_missing_field_is_empty_string_and_editable[industry] PASSED [ 87%]
-tests/test_signup_form_prefill.py::test_all_fields_missing_yields_four_empty_editable_fields PASSED [ 90%]
-tests/test_signup_form_prefill.py::test_blank_or_none_value_is_empty_string_and_editable[None] PASSED [ 93%]
-tests/test_signup_form_prefill.py::test_blank_or_none_value_is_empty_string_and_editable[] PASSED [ 96%]
+tests/test_signup_form_block.py::test_blocked_returns_409_with_code[event-closed-002-member-0003-ALREADY_SIGNED] PASSED [  2%]
+tests/test_signup_form_block.py::test_blocked_returns_409_with_code[event-closed-004-member-0001-SIGNUP_CLOSED] PASSED [  5%]
+tests/test_signup_form_block.py::test_blocked_returns_409_with_code[event-ended-001-member-0001-EVENT_ENDED] PASSED [  8%]
+tests/test_signup_form_block.py::test_blocked_returns_409_with_code[event-closed-003-member-0001-FULL] PASSED [ 11%]
+tests/test_signup_form_block.py::test_already_signed_returns_409_already_signed PASSED [ 13%]
+tests/test_signup_form_block.py::test_unauthenticated_closed_door_returns_403_need_auth PASSED [ 16%]
+tests/test_signup_form_block.py::test_unauthenticated_public_event_returns_200 PASSED [ 19%]
+tests/test_signup_form_block.py::test_closed_door_sets_need_review_true PASSED [ 22%]
+tests/test_signup_form_block.py::test_public_event_sets_need_review_false PASSED [ 25%]
+tests/test_signup_form_block.py::test_unknown_event_returns_404_not_found PASSED [ 27%]
+tests/test_signup_form_block.py::test_need_auth_precedes_already_signed PASSED [ 30%]
+tests/test_signup_form_contract.py::test_response_top_level_keys PASSED  [ 33%]
+tests/test_signup_form_contract.py::test_prefill_shape PASSED            [ 36%]
+tests/test_signup_form_contract.py::test_custom_questions_truncated_to_five PASSED [ 38%]
+tests/test_signup_form_contract.py::test_question_fields_and_types PASSED [ 41%]
+tests/test_signup_form_contract.py::test_consent_text_present PASSED     [ 44%]
+tests/test_signup_form_contract.py::test_notice_present PASSED           [ 47%]
+tests/test_signup_form_no_contact.py::test_success_response_has_no_contact PASSED [ 50%]
+tests/test_signup_form_no_contact.py::test_conflict_response_has_no_contact PASSED [ 52%]
+tests/test_signup_form_no_contact.py::test_forbidden_response_has_no_contact PASSED [ 55%]
+tests/test_signup_form_no_contact.py::test_profile_contact_fields_never_reach_response PASSED [ 58%]
+tests/test_signup_form_no_contact.py::test_sanitize_detects_nested_and_masked_contacts PASSED [ 61%]
+tests/test_signup_form_no_contact.py::test_sanitize_allows_consent_text_mentioning_contact PASSED [ 63%]
+tests/test_signup_form_no_contact.py::test_service_blocks_masked_phone_in_notice PASSED [ 66%]
+tests/test_signup_form_no_contact.py::test_independent_guard_catches_masked_phone PASSED [ 69%]
+tests/test_signup_form_no_contact.py::test_uuid_with_digit_run_is_not_flagged PASSED [ 72%]
+tests/test_signup_form_no_contact.py::test_masked_phone_inside_uuid_like_string_still_flagged PASSED [ 75%]
+tests/test_signup_form_no_contact.py::test_uuid_shaped_question_id_returns_200 PASSED [ 77%]
+tests/test_signup_form_prefill.py::test_missing_field_is_empty_string_and_editable[real_name] PASSED [ 80%]
+tests/test_signup_form_prefill.py::test_missing_field_is_empty_string_and_editable[company_name] PASSED [ 83%]
+tests/test_signup_form_prefill.py::test_missing_field_is_empty_string_and_editable[job_title] PASSED [ 86%]
+tests/test_signup_form_prefill.py::test_missing_field_is_empty_string_and_editable[industry] PASSED [ 88%]
+tests/test_signup_form_prefill.py::test_all_fields_missing_yields_four_empty_editable_fields PASSED [ 91%]
+tests/test_signup_form_prefill.py::test_blank_or_none_value_is_empty_string_and_editable[None] PASSED [ 94%]
+tests/test_signup_form_prefill.py::test_blank_or_none_value_is_empty_string_and_editable[] PASSED [ 97%]
 tests/test_signup_form_prefill.py::test_complete_profile_is_filled_and_readonly PASSED [100%]
 --- pytest output tail ---
-tests/test_signup_form_prefill.py::test_all_fields_missing_yields_four_empty_editable_fields PASSED [ 90%]
-tests/test_signup_form_prefill.py::test_blank_or_none_value_is_empty_string_and_editable[None] PASSED [ 93%]
-tests/test_signup_form_prefill.py::test_blank_or_none_value_is_empty_string_and_editable[] PASSED [ 96%]
+tests/test_signup_form_prefill.py::test_all_fields_missing_yields_four_empty_editable_fields PASSED [ 91%]
+tests/test_signup_form_prefill.py::test_blank_or_none_value_is_empty_string_and_editable[None] PASSED [ 94%]
+tests/test_signup_form_prefill.py::test_blank_or_none_value_is_empty_string_and_editable[] PASSED [ 97%]
 tests/test_signup_form_prefill.py::test_complete_profile_is_filled_and_readonly PASSED [100%]
 
 ============================== warnings summary ===============================
@@ -50,4 +53,4 @@ C:\Users\Administrator\.venvs\hf-bgm\Lib\site-packages\starlette\testclient.py:4
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================== 33 passed, 1 warning in 1.91s ========================
+======================== 36 passed, 1 warning in 2.21s ========================
