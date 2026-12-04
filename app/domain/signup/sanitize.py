@@ -17,7 +17,8 @@ FORBIDDEN_KEY_TOKENS = ("phone", "email", "wechat")
 # 11 位手机号连续子串。
 PHONE_PATTERN = re.compile(r"1[3-9]\d{9}")
 # 掩码形式：138****8000 / 138-1234-5678 / 138 1234 5678 等。
-MASKED_PHONE_PATTERN = re.compile(r"1[3-9]\d[\s\-*]{2,8}\d{4}")
+# 前 3 位必须是 1[3-9]\d，之后允许数字之间夹空格、短横线或星号，总计 11 位左右。
+MASKED_PHONE_PATTERN = re.compile(r"1[3-9]\d(?:[\s\-*]{0,4}\d){4,11}")
 
 
 def find_contact_violations(payload: object, path: str = "$") -> list[str]:

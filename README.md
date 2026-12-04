@@ -59,7 +59,7 @@ python -m app.cli --seed-demo --member-id member-demo-001
 python -m pytest -v tests
 ```
 
-期望输出末行形如 `31 passed`，退出码 0。
+期望输出末行形如 `33 passed`，退出码 0。
 
 一条命令同时跑用例并落证据日志：
 

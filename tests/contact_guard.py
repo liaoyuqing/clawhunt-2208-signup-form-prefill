@@ -1,7 +1,7 @@
 """独立的联系方式递归断言（测试侧自实现，不复用应用代码）。
 
 验收 AC3：响应 JSON 递归检查不含 phone / email / wechat 键，
-也不含 11 位手机号格式的字符串。
+也不含 11 位手机号格式的字符串（含掩码形式）。
 本模块刻意独立于 app.domain.signup.sanitize，避免「用被测代码验被测代码」。
 """
 from __future__ import annotations
@@ -10,6 +10,9 @@ import re
 
 FORBIDDEN_KEYS = ("phone", "email", "wechat")
 PHONE_RE = re.compile(r"1[3-9]\d{9}")
+# 掩码形态：138****8000 / 138-1234-5678 / 138 1234 5678 等。
+# 前 3 位必须是 1[3-9]\d，之后允许数字之间夹空格、短横线或星号，总计 11 位左右。
+MASKED_PHONE_RE = re.compile(r"1[3-9]\d(?:[\s\-*]{0,4}\d){4,11}")
 
 
 def collect_keys(payload: object, found: list[str] | None = None) -> list[str]:
@@ -42,7 +45,7 @@ def collect_strings(payload: object, found: list[str] | None = None) -> list[str
 
 
 def assert_no_contact(payload: object) -> None:
-    """递归断言：无私密键名、无 11 位手机号子串。"""
+    """递归断言：无私密键名、无 11 位手机号子串、无掩码号码。"""
     for key in collect_keys(payload):
         lowered = key.lower()
         for forbidden in FORBIDDEN_KEYS:
@@ -52,4 +55,7 @@ def assert_no_contact(payload: object) -> None:
     for text in collect_strings(payload):
         assert PHONE_RE.search(text) is None, (
             f"响应含 11 位手机号格式字符串：{text!r}"
+        )
+        assert MASKED_PHONE_RE.search(text) is None, (
+            f"响应含掩码手机号格式字符串：{text!r}"
         )

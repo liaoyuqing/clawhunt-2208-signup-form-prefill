@@ -78,3 +78,35 @@ def test_sanitize_allows_consent_text_mentioning_contact() -> None:
         "notice": "通知将通过你认证时绑定的联系方式发送",
     }
     assert find_contact_violations(payload) == []
+
+
+def test_service_blocks_masked_phone_in_notice(client, auth_headers) -> None:
+    """端到端反向对照：活动须知里混入掩码手机号时，服务端自检必须拦下并返回 500。"""
+    from app.clients.crm_profile import CrmProfileStub
+    from app.models.event import Event
+    from tests.conftest import MEMBER_ID, PROFILES
+
+    client.app.state.profile_provider = CrmProfileStub(profiles=PROFILES)
+    session = client.app.dependency_overrides[
+        __import__("app.api.deps", fromlist=["get_db_session"]).get_db_session
+    ]()
+    event = session.get(Event, "event-public-001")
+    event.notice = "报名须知：请拨打 138****8000 确认到场"
+    session.commit()
+
+    response = client.get("/api/mini/events/event-public-001/signup-form", headers=auth_headers)
+
+    assert response.status_code == 500
+    payload = response.json()
+    assert payload["code"] == "CONTACT_LEAK"
+    assert_no_contact(payload)
+
+
+def test_independent_guard_catches_masked_phone() -> None:
+    """测试侧独立守卫同样能识别掩码形态（证明规则本身有效，而非仅靠被测实现）。"""
+    from tests.contact_guard import MASKED_PHONE_RE
+
+    assert MASKED_PHONE_RE.search("138****8000") is not None
+    assert MASKED_PHONE_RE.search("138-1234-5678") is not None
+    assert MASKED_PHONE_RE.search("138 1234 5678") is not None
+    assert MASKED_PHONE_RE.search("报名资料将提供给活动主办方用于签到与统计") is None
